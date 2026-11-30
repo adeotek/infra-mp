@@ -146,7 +146,10 @@ def _entity_or_raise(db: Session, entity_id: int):
 
 def _record_or_raise(db: Session, record_id: int) -> Record:
     record = record_service.get_record(db, record_id)
-    if record is None:
+    # Soft-deleted records are gone as far as the UI is concerned: reading or
+    # mutating one would silently touch hidden data (the web routes use their
+    # own ``get_live_record`` for the same reason).
+    if record is None or record.deleted_at is not None:
         raise ToolError(f"Record {record_id} not found")
     return record
 

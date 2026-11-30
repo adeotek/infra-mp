@@ -235,6 +235,43 @@ def test_update_record_is_partial(client, login, db_session):
     }
 
 
+def test_deleted_records_are_not_reachable(client, login, db_session):
+    """MCP mirrors the web UI: a soft-deleted record is gone for every tool."""
+    entity = _seed_entity(db_session)
+    _, plaintext = _mint(db_session)
+    session = _session(client, plaintext)
+
+    created = _result(
+        _tool(
+            client,
+            "create_record",
+            {"entity_id": entity.id, "data": {"hostname": "gone"}},
+            plaintext,
+            session,
+        )
+    )
+    deleted = _tool(
+        client,
+        "delete_record",
+        {"entity_id": entity.id, "record_id": created["id"]},
+        plaintext,
+        session,
+    )
+    assert _result(deleted)["deleted"] is True
+
+    for name, args in (
+        ("get_record", {"entity_id": entity.id, "record_id": created["id"]}),
+        (
+            "update_record",
+            {"entity_id": entity.id, "record_id": created["id"], "data": {"hostname": "back"}},
+        ),
+        ("delete_record", {"entity_id": entity.id, "record_id": created["id"]}),
+    ):
+        r = _tool(client, name, args, plaintext, session)
+        assert r.json()["result"].get("isError") is True, (name, r.text)
+        assert "not found" in r.text
+
+
 def test_maintainer_cannot_manage_schema(client, login, db_session):
     _create_user_via_web(client, login, "maint2", "maintainer", "maint-pass-123")
     _, plaintext = _mint(db_session, "maint2")
