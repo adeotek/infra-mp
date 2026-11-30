@@ -238,10 +238,8 @@ def test_update_record_is_partial(client, login, db_session):
 def test_update_record_rejects_unknown_and_inactive_slugs(client, login, db_session):
     """The partial contract must not 200 while silently dropping a slug."""
     entity = _seed_entity(db_session)
-    add_attribute(
-        db_session,
-        entity,
-        AttributeCreate(name="Legacy", data_type=DataType.TEXT, is_active=False),
+    legacy = add_attribute(
+        db_session, entity, AttributeCreate(name="Legacy", data_type=DataType.TEXT)
     )
     _, plaintext = _mint(db_session)
     session = _session(client, plaintext)
@@ -250,22 +248,53 @@ def test_update_record_rejects_unknown_and_inactive_slugs(client, login, db_sess
         _tool(
             client,
             "create_record",
-            {"entity_id": entity.id, "data": {"hostname": "web01"}},
+            {
+                "entity_id": entity.id,
+                "data": {"hostname": "web01", "legacy": "old"},
+            },
             plaintext,
             session,
         )
     )
-    for bad in ({"legacy": "x"}, {"nope": "x"}):
-        r = _tool(
-            client,
-            "update_record",
-            {"entity_id": entity.id, "record_id": created["id"], "data": bad},
-            plaintext,
-            session,
-        )
-        assert r.json()["result"].get("isError") is True, r.text
-        assert "Unknown or inactive attribute(s)" in r.text
+    # Deactivate the attribute behind the service's back (it locks the flag
+    # once records exist): the stored value must become read-only.
+    legacy.is_active = False
+    db_session.commit()
 
+    r = _tool(
+        client,
+        "update_record",
+        {"entity_id": entity.id, "record_id": created["id"], "data": {"nope": "x"}},
+        plaintext,
+        session,
+    )
+    assert r.json()["result"].get("isError") is True, r.text
+    assert "Unknown attribute(s)" in r.text
+
+    # get_record returns inactive values, so a round-tripped unchanged value
+    # must stay acceptable alongside a real change.
+    r = _tool(
+        client,
+        "update_record",
+        {
+            "entity_id": entity.id,
+            "record_id": created["id"],
+            "data": {"hostname": "web02", "legacy": "old"},
+        },
+        plaintext,
+        session,
+    )
+    assert _result(r)["data"] == {"hostname": "web02", "legacy": "old"}
+
+    r = _tool(
+        client,
+        "update_record",
+        {"entity_id": entity.id, "record_id": created["id"], "data": {"legacy": "new"}},
+        plaintext,
+        session,
+    )
+    assert r.json()["result"].get("isError") is True, r.text
+    assert "Inactive attribute(s) cannot be changed" in r.text
     kept = _result(
         _tool(
             client,
@@ -275,7 +304,7 @@ def test_update_record_rejects_unknown_and_inactive_slugs(client, login, db_sess
             session,
         )
     )
-    assert kept["data"] == {"hostname": "web01"}
+    assert kept["data"] == {"hostname": "web02", "legacy": "old"}
 
 
 def test_deleted_records_are_not_reachable(client, login, db_session):
