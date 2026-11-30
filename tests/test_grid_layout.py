@@ -104,6 +104,10 @@ def test_data_grid_pages_scroll_inside_the_grid(client, login):
     # rounded table clip leaves visible while scrolling.
     assert ".content-grid .table-wrap::before {" in css
     assert "margin-bottom: -2px;" in css
+    # The cover's top line is border-coloured so the grid keeps a closed top
+    # frame: the table's own top border scrolls away with the rows.
+    band = css[css.index(".content-grid .table-wrap::before {") :]
+    assert "border-top: 1px solid var(--border);" in band[:400]
     # overflow: clip keeps the rounded corners without creating a scroll
     # container, which would stop the header sticking to the grid viewport.
     # Separate borders keep the scrolled rows out of the collapsed cell seams.
