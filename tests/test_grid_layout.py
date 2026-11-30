@@ -1,5 +1,5 @@
 """Grid layout: the actions column leads every data grid, numeric columns
-align right, and the sticky horizontal scrollbar ships with its CSS/JS.
+align right, and the horizontal/vertical grid scrolling ships with its CSS/JS.
 
 Action-column order matters because the grids are sorted client-side: index
 comparisons on the served HTML are the cheapest way to pin the column order
@@ -83,6 +83,29 @@ def test_sticky_scrollbar_ships_with_css_and_js(client, login):
     assert ".sticky-scrollbar.visible" in css
     assert "initStickyScrollbar" in js
     assert "updateStickyScrollbars" in js
+
+
+def test_data_grid_pages_scroll_inside_the_grid(client, login):
+    """The records/view grids own the vertical scrollbar; the header sticks."""
+    _seed(client, login)
+    for url in ("/entities/1/records", "/views/1"):
+        html = client.get(url).text
+        assert "content content-wide content-grid" in html
+    # The other single-grid pages use the same layout at their capped width.
+    for url in ("/entities", "/views", "/users", "/entities/1"):
+        assert "content content-grid" in client.get(url).text
+    css = client.get("/static/style.css").text
+    assert ".content-grid {" in css
+    assert "flex: 0 0 auto;" in css
+    assert ".content-grid .table-wrap thead th {" in css
+    assert ".content-grid > #view-detail-body > .table-wrap {" in css
+    assert "position: sticky;" in css
+    # overflow: clip keeps the rounded corners without creating a scroll
+    # container, which would stop the header sticking to the grid viewport.
+    assert ".content-grid .table-wrap .table { overflow: clip; }" in css
+    # Form-heavy and multi-widget pages keep the normal page-scroll layout.
+    assert "content-grid" not in client.get("/dashboard/config").text
+    assert "content-grid" not in client.get("/settings/api-tokens").text
 
 
 def test_widget_grid_has_twelve_spans(client, login):
