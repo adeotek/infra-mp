@@ -146,7 +146,10 @@ def _entity_or_raise(db: Session, entity_id: int):
 
 def _record_or_raise(db: Session, record_id: int) -> Record:
     record = record_service.get_record(db, record_id)
-    if record is None:
+    # Soft-deleted records are gone as far as the UI is concerned: reading or
+    # mutating one would silently touch hidden data (the web routes use their
+    # own ``get_live_record`` for the same reason).
+    if record is None or record.deleted_at is not None:
         raise ToolError(f"Record {record_id} not found")
     return record
 
@@ -453,11 +456,29 @@ def build_mcp_server(session_factory: Any, settings: Settings) -> MCPServer:
             if record.entity_id != entity_id:
                 raise ToolError("Record does not belong to the given entity")
             entity = _entity_or_raise(db, entity_id)
+            # Fail loudly on slugs the service would silently drop. Unknown
+            # slugs have no schema; inactive attributes are read-only (the
+            # service preserves their stored values), so a round-tripped
+            # unchanged value is allowed but a change is rejected.
+            all_slugs = {a.slug for a in entity.attributes}
+            editable = {a.slug for a in entity.attributes if a.is_active}
+            unknown = sorted(set(data) - all_slugs)
+            if unknown:
+                raise ToolError("Unknown attribute(s): " + ", ".join(unknown))
+            frozen = sorted(
+                slug
+                for slug in data
+                if slug not in editable and data[slug] != record.data.get(slug)
+            )
+            if frozen:
+                raise ToolError("Inactive attribute(s) cannot be changed: " + ", ".join(frozen))
             try:
                 # The service validates a full attribute set (web forms always
                 # submit one). This tool is partial, so merge the record's
                 # current values under the submitted ones: omitted attributes
-                # keep their values, while explicit nulls still clear them.
+                # keep their values. Nulls follow the form rules — booleans
+                # become False and defaulted attributes fall back to their
+                # default — rather than being stored as an explicit null.
                 merged = {a.slug: record.data.get(a.slug) for a in entity.attributes}
                 merged.update(data)
                 record_service.update_record(db, record, entity.attributes, merged, user_id=user.id)

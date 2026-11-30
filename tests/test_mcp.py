@@ -235,6 +235,115 @@ def test_update_record_is_partial(client, login, db_session):
     }
 
 
+def test_update_record_rejects_unknown_and_inactive_slugs(client, login, db_session):
+    """The partial contract must not 200 while silently dropping a slug."""
+    entity = _seed_entity(db_session)
+    legacy = add_attribute(
+        db_session, entity, AttributeCreate(name="Legacy", data_type=DataType.TEXT)
+    )
+    _, plaintext = _mint(db_session)
+    session = _session(client, plaintext)
+
+    created = _result(
+        _tool(
+            client,
+            "create_record",
+            {
+                "entity_id": entity.id,
+                "data": {"hostname": "web01", "legacy": "old"},
+            },
+            plaintext,
+            session,
+        )
+    )
+    # Deactivate the attribute behind the service's back (it locks the flag
+    # once records exist): the stored value must become read-only.
+    legacy.is_active = False
+    db_session.commit()
+
+    r = _tool(
+        client,
+        "update_record",
+        {"entity_id": entity.id, "record_id": created["id"], "data": {"nope": "x"}},
+        plaintext,
+        session,
+    )
+    assert r.json()["result"].get("isError") is True, r.text
+    assert "Unknown attribute(s)" in r.text
+
+    # get_record returns inactive values, so a round-tripped unchanged value
+    # must stay acceptable alongside a real change.
+    r = _tool(
+        client,
+        "update_record",
+        {
+            "entity_id": entity.id,
+            "record_id": created["id"],
+            "data": {"hostname": "web02", "legacy": "old"},
+        },
+        plaintext,
+        session,
+    )
+    assert _result(r)["data"] == {"hostname": "web02", "legacy": "old"}
+
+    r = _tool(
+        client,
+        "update_record",
+        {"entity_id": entity.id, "record_id": created["id"], "data": {"legacy": "new"}},
+        plaintext,
+        session,
+    )
+    assert r.json()["result"].get("isError") is True, r.text
+    assert "Inactive attribute(s) cannot be changed" in r.text
+    kept = _result(
+        _tool(
+            client,
+            "get_record",
+            {"entity_id": entity.id, "record_id": created["id"]},
+            plaintext,
+            session,
+        )
+    )
+    assert kept["data"] == {"hostname": "web02", "legacy": "old"}
+
+
+def test_deleted_records_are_not_reachable(client, login, db_session):
+    """MCP mirrors the web UI: a soft-deleted record is gone for every tool."""
+    entity = _seed_entity(db_session)
+    _, plaintext = _mint(db_session)
+    session = _session(client, plaintext)
+
+    created = _result(
+        _tool(
+            client,
+            "create_record",
+            {"entity_id": entity.id, "data": {"hostname": "gone"}},
+            plaintext,
+            session,
+        )
+    )
+    deleted = _tool(
+        client,
+        "delete_record",
+        {"entity_id": entity.id, "record_id": created["id"]},
+        plaintext,
+        session,
+    )
+    assert _result(deleted)["deleted"] is True
+
+    for name, args in (
+        ("get_record", {"entity_id": entity.id, "record_id": created["id"]}),
+        (
+            "update_record",
+            {"entity_id": entity.id, "record_id": created["id"], "data": {"hostname": "back"}},
+        ),
+        ("delete_record", {"entity_id": entity.id, "record_id": created["id"]}),
+    ):
+        r = _tool(client, name, args, plaintext, session)
+        assert r.json()["result"].get("isError") is True, (name, r.text)
+        assert "not found" in r.text
+
+
 def test_maintainer_cannot_manage_schema(client, login, db_session):
     _create_user_via_web(client, login, "maint2", "maintainer", "maint-pass-123")
     _, plaintext = _mint(db_session, "maint2")
