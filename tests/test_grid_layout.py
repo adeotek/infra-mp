@@ -97,6 +97,12 @@ def test_data_grid_pages_scroll_inside_the_grid(client, login):
     css = client.get("/static/style.css").text
     assert ".content-grid {" in css
     assert "flex: 0 0 auto;" in css
+    # Tall chrome (filters/descriptions) must not clip the grid out of reach:
+    # the grid keeps a minimum height and the page area scrolls instead.
+    grid_block = css[css.index(".content-grid {") :]
+    grid_block = grid_block[: grid_block.index("}") + 1]
+    assert "overflow-y: auto;" in grid_block
+    assert "min-height: 10rem;" in css
     assert ".content-grid .table-wrap thead th {" in css
     assert ".content-grid > #view-detail-body > .table-wrap {" in css
     assert "position: sticky;" in css
