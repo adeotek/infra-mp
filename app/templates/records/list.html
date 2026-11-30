@@ -28,7 +28,7 @@
     <table class="table" id="records-table" data-sortable data-grid-key="records-{{ entity.id }}">
       <thead>
         <tr>
-          {% if can_update %}<th class="no-sort"></th>{% endif %}
+          {% if can_create or can_update or can_delete %}<th class="no-sort"></th>{% endif %}
           {% for attr in entity.attributes %}<th{% if attr.is_numeric %} class="num"{% endif %}>{{ attr.name }}</th>{% endfor %}
           <th class="muted">Created at</th>
           <th class="muted">Created by</th>
@@ -39,10 +39,15 @@
       <tbody>
         {% for row in rows %}
         <tr>
-          {% if can_update %}
+          {% if can_create or can_update or can_delete %}
           <td class="row-actions">
             <div class="row-actions-inner">
+              {% if can_update %}
               <a href="/records/{{ row.record.id }}/edit" class="action-btn action-btn-edit" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+              {% endif %}
+              {% if can_create %}
+              <a href="/records/{{ row.record.id }}/clone" class="action-btn action-btn-clone" title="Clone" aria-label="Clone"><i class="fa-solid fa-clone" aria-hidden="true"></i></a>
+              {% endif %}
               {% if can_delete %}
               <form method="post" action="/records/{{ row.record.id }}/delete" class="inline"
                     data-confirm="Delete this record?">

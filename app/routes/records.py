@@ -207,6 +207,35 @@ def new_record_page(
     )
 
 
+@router.get("/records/{record_id}/clone")
+def clone_record_page(
+    request: Request,
+    record_id: int,
+    next: str = "",
+    user: User = Depends(require_capability(CREATE_RECORD)),
+    db: Session = Depends(get_session),
+):
+    """Open the add form prefilled from an existing record."""
+    record = get_live_record(db, record_id)
+    if record is None:
+        raise HTTPException(status_code=404)
+    entity = get_entity_with_attributes(db, record.entity_id)
+    if entity is None:
+        raise HTTPException(status_code=404)
+    return render(
+        request,
+        "records/form.html",
+        {
+            "entity": entity,
+            "record": None,
+            "current": record.data,
+            "ref_options": reference_options(db, entity),
+            "action_url": f"/entities/{entity.id}/records",
+            **_next_context(entity.id, next),
+        },
+    )
+
+
 @router.post("/entities/{entity_id}/records")
 async def create_record_post(
     request: Request,

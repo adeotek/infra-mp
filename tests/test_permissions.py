@@ -64,12 +64,14 @@ def test_maintainer_cannot_manage_schema_or_users(client, login):
 
 def test_viewer_is_read_only(client, login):
     _seed_entity(client, login)
+    client.post("/entities/1/records", data={"hostname": "web01"}, follow_redirects=False)
     _create_user(client, login, "viewer", "viewer", "viewer-pass-123")
     login("viewer", "viewer-pass-123")
 
     assert client.get("/entities").status_code == 200
     assert client.get("/entities/1/records").status_code == 200
     assert client.get("/entities/1/records/new", follow_redirects=False).status_code == 403
+    assert client.get("/records/1/clone", follow_redirects=False).status_code == 403
     assert (
         client.post(
             "/entities/1/records", data={"hostname": "nope"}, follow_redirects=False

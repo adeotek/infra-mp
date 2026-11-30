@@ -514,8 +514,11 @@ def test_view_record_actions_add_button_and_row_buttons(client, login):
     # One actions cell per row (alpha and bravo).
     assert html.count('class="row-actions"') == 2
     assert "action-btn action-btn-edit" in html
+    assert "action-btn action-btn-clone" in html
     assert "action-btn action-btn-danger" in html
     assert 'action="/records/1/delete"' in html
+    assert html.index("/records/1/edit") < html.index("/records/1/clone")
+    assert html.index("/records/1/clone") < html.index('action="/records/1/delete"')
 
 
 def test_view_record_actions_column_comes_first(client, login):
@@ -629,4 +632,5 @@ def test_view_action_links_carry_the_return_target(client, login):
     html = client.get("/views/1").text
     assert "/entities/1/records/new?next=/views/1" in html
     assert "/records/1/edit?next=/views/1" in html
+    assert "/records/1/clone?next=/views/1" in html
     assert '<input type="hidden" name="next" value="/views/1">' in html
