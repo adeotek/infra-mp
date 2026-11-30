@@ -207,6 +207,44 @@ def test_clone_record_page_carries_the_return_target(client, login):
     assert "Back to view" in html
 
 
+def test_clone_form_submit_creates_a_record_and_keeps_the_return_target(client, login):
+    _seed_server(client, login)
+    assert (
+        client.post(
+            "/entities/1/attributes",
+            data={"name": "Hostname", "data_type": "text", "is_unique": "on"},
+            follow_redirects=False,
+        ).status_code
+        == 303
+    )
+    client.post(
+        "/entities/1/records",
+        data={"name": "web01", "cores": "8", "hostname": "web01.lan"},
+        follow_redirects=False,
+    )
+    # The clone form prefills the unique value; submitting it unchanged is a
+    # duplicate and must be rejected with a per-field error.
+    resp = client.post(
+        "/entities/1/records",
+        data={"name": "web02", "cores": "8", "hostname": "web01.lan", "next": "/views/4"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 400
+    assert "Hostname must be unique." in resp.text
+    # Changing the unique value creates the cloned record and the post-save
+    # redirect honours the source page carried by the form.
+    resp = client.post(
+        "/entities/1/records",
+        data={"name": "web02", "cores": "8", "hostname": "web02.lan", "next": "/views/4"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/views/4")
+    html = client.get("/entities/1/records").text
+    assert "web01" in html
+    assert "web02" in html
+
+
 def test_clone_record_page_404(client, login):
     _seed_server(client, login)
     assert client.get("/records/9999/clone").status_code == 404
