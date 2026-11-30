@@ -45,7 +45,7 @@ Self-hosted infrastructure/hardware/config manager. FastAPI + SQLAlchemy 2.0 + S
 
 ## Style & conventions
 
-- Conventional commits (`feat:`, `fix:`, `style:`, `docs:`, `test:`); version is single-sourced in `app/__init__.py` (hatchling reads it) and bumped in the same commit as the change — the sidebar displays it.
+- Conventional commits (`feat:`, `fix:`, `style:`, `docs:`, `test:`); version is single-sourced in `app/__init__.py` (hatchling reads it) and bumped **once per release, not per PR/change** — the sidebar displays it.
 - Ruff is both linter and formatter: line-length 100, rules `E,F,I,UP,B`. FastAPI dependency calls in default args (`Depends`, `Query`, etc.) are idiomatic here — `extend-immutable-calls` in `pyproject.toml` already allows them; don't "fix" B008 there.
 - Every module starts with `from __future__ import annotations` and has a module docstring.
 - Layout: `app/routes/` HTTP handlers → `app/services/` business logic → `app/models/` SQLAlchemy → `app/schemas/` pydantic input schemas. Keep logic out of routes.

@@ -648,6 +648,64 @@ th.sorted-desc .sort-indicator { opacity: 1; color: var(--primary); }
   background: none;
   color: var(--danger-hover);
 }
+/* Data-grid pages: the grid owns the vertical scrollbar and the page chrome
+   stays fixed, so the header row remains visible while scrolling long grids. */
+.content-grid {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  height: calc(100vh - var(--topbar-height));
+  height: calc(100dvh - var(--topbar-height));
+  min-height: 0;
+  overflow: hidden;
+}
+.content-grid > * { flex-shrink: 0; }
+/* The view detail keeps its filter bar and row count above the grid. */
+.content-grid > #view-detail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.content-grid > #view-detail-body > * { flex-shrink: 0; }
+.content-grid > #view-detail-body > .table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.content-grid .table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.content-grid .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2);
+}
+/* Extend the sticky header two pixels upward: without this, the rounded
+   table clip leaves a 1-2px sliver of the row scrolling underneath visible
+   above the header. */
+.content-grid .table-wrap::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: block;
+  height: 2px;
+  margin-bottom: -2px;
+  background: var(--surface-2);
+}
+/* The table's rounded-corner clipping would establish a scroll container and
+   break the sticky header; clip keeps the corners without one. Separate
+   borders keep the scrolled rows from showing through the collapsed cell
+   borders at the header's edges. */
+.content-grid .table-wrap .table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+}
 .table-wrap { overflow-x: auto; }
 /* Grids inside a scroll wrapper keep one-line cells so wide content
    overflows horizontally instead of squeezing the columns. */
