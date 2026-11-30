@@ -100,9 +100,15 @@ def test_data_grid_pages_scroll_inside_the_grid(client, login):
     assert ".content-grid .table-wrap thead th {" in css
     assert ".content-grid > #view-detail-body > .table-wrap {" in css
     assert "position: sticky;" in css
+    # A 2px sticky cover above the header hides the row sliver that the
+    # rounded table clip leaves visible while scrolling.
+    assert ".content-grid .table-wrap::before {" in css
+    assert "margin-bottom: -2px;" in css
     # overflow: clip keeps the rounded corners without creating a scroll
     # container, which would stop the header sticking to the grid viewport.
-    assert ".content-grid .table-wrap .table { overflow: clip; }" in css
+    # Separate borders keep the scrolled rows out of the collapsed cell seams.
+    assert "border-collapse: separate;" in css
+    assert "overflow: clip;" in css
     # Form-heavy and multi-widget pages keep the normal page-scroll layout.
     assert "content-grid" not in client.get("/dashboard/config").text
     assert "content-grid" not in client.get("/settings/api-tokens").text
