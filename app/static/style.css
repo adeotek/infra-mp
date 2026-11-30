@@ -705,6 +705,8 @@ th.sorted-desc .sort-indicator { opacity: 1; color: var(--primary); }
   margin-bottom: -2px;
   background: var(--surface-2);
   border-top: 1px solid var(--border);
+  /* The cover sits above the header cells; never swallow their clicks. */
+  pointer-events: none;
 }
 /* The table's rounded-corner clipping would establish a scroll container and
    break the sticky header; clip keeps the corners without one. Separate
