@@ -81,6 +81,9 @@
             {% if can_update %}
             <a href="/records/{{ row.record.id }}/edit?next={{ ('/views/' ~ view.id) | urlencode }}" class="action-btn action-btn-edit" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
             {% endif %}
+            {% if can_create %}
+            <a href="/records/{{ row.record.id }}/clone?next={{ ('/views/' ~ view.id) | urlencode }}" class="action-btn action-btn-clone" title="Clone" aria-label="Clone"><i class="fa-solid fa-clone" aria-hidden="true"></i></a>
+            {% endif %}
             {% if can_delete %}
             <form method="post" action="/records/{{ row.record.id }}/delete" class="inline"
                   data-confirm="Delete this record?">

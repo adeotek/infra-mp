@@ -59,10 +59,10 @@
   <label class="checkbox-label">
     <input type="checkbox" name="record_actions" id="record-actions-toggle"
            {% if view is none or cfg.get('record_actions') %}checked{% endif %}>
-    Record actions (add, edit, delete)
+    Record actions (add, edit, clone, delete)
   </label>
-  <p class="muted">Show the Add record button and the per-row Edit / Delete buttons on
-    the view page. Buttons appear only for actions your role allows.</p>
+  <p class="muted">Show the Add record button and the per-row Edit / Clone / Delete
+    buttons on the view page. Buttons appear only for actions your role allows.</p>
 
   <label class="checkbox-label">
     <input type="checkbox" name="advanced_filter" id="advanced-filter-toggle"

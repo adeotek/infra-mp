@@ -620,17 +620,26 @@ th.sorted-desc .sort-indicator { opacity: 1; color: var(--primary); }
 }
 .action-btn:hover { background: var(--hover); color: var(--primary); text-decoration: none; }
 /* Row action icons keep the button palette and never paint a background: the
-   edit pencil is --btn-primary and the trash can is --btn-danger, both
-   BRIGHTENING on hover — the pencil through the icon-only --icon-primary-hover
-   (#3b82f6), the trash can through --danger-hover (#ef4444), the same red the
-   .btn-danger fill uses on hover. Never a fill: the row highlight is the only
-   other hover feedback, so `background: none` overrides .action-btn:hover. */
+   edit pencil is --btn-primary, the clone icon is --btn-teal, and the trash
+   can is --btn-danger, all BRIGHTENING on hover — the pencil through the
+   icon-only --icon-primary-hover (#3b82f6), the clone through
+   --btn-teal-hover, and the trash can through --danger-hover (#ef4444), the
+   same red the .btn-danger fill uses on hover. Never a fill: the row highlight
+   is the only other hover feedback, so `background: none` overrides
+   .action-btn:hover. */
 .action-btn-edit {
   color: var(--btn-primary);
 }
 .action-btn-edit:hover {
   background: none;
   color: var(--icon-primary-hover);
+}
+.action-btn-clone {
+  color: var(--btn-teal);
+}
+.action-btn-clone:hover {
+  background: none;
+  color: var(--btn-teal-hover);
 }
 .action-btn-danger {
   color: var(--btn-danger);

@@ -306,7 +306,7 @@ def _view_detail_context(
         "can_create": can_create,
         "can_update": can_update,
         "can_delete": can_delete,
-        "show_actions": record_actions and (can_update or can_delete),
+        "show_actions": record_actions and (can_create or can_update or can_delete),
         "column_totals": totals,
         "has_totals": bool(totals),
     }

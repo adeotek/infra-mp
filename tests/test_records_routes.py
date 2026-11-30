@@ -177,6 +177,54 @@ def test_edit_record_page_404(client, login):
     assert client.get("/records/9999/edit").status_code == 404
 
 
+def test_clone_record_page_prefills_the_add_form(client, login):
+    _seed_server(client, login)
+    client.post("/entities/1/records", data={"name": "web01", "cores": "8"}, follow_redirects=False)
+    html = client.get("/records/1/clone").text
+    assert 'action="/entities/1/records"' in html
+    assert 'name="name" value="web01"' in html
+    assert 'name="cores" value="8"' in html
+    assert "Record metadata" not in html
+    assert '<input type="hidden" name="next" value="/entities/1/records">' in html
+
+
+def test_clone_record_page_prefills_multi_reference(client, login):
+    _seed_reference_many(client, login)
+    client.post("/entities/2/records", data={"racks": ["1", "2"]}, follow_redirects=False)
+    html = client.get("/records/3/clone").text
+    assert 'class="multi-ref"' in html
+    # The source select plus one hidden input per selected reference.
+    assert html.count('name="racks"') == 3
+    assert "rack-01" in html
+    assert "rack-02" in html
+
+
+def test_clone_record_page_carries_the_return_target(client, login):
+    _seed_server(client, login)
+    client.post("/entities/1/records", data={"name": "web01"}, follow_redirects=False)
+    html = client.get("/records/1/clone", params={"next": "/views/4"}).text
+    assert '<input type="hidden" name="next" value="/views/4">' in html
+    assert "Back to view" in html
+
+
+def test_clone_record_page_404(client, login):
+    _seed_server(client, login)
+    assert client.get("/records/9999/clone").status_code == 404
+    client.post("/entities/1/records", data={"name": "web01"}, follow_redirects=False)
+    client.post("/records/1/delete", follow_redirects=False)
+    assert client.get("/records/1/clone").status_code == 404
+
+
+def test_records_index_clone_action_sits_between_edit_and_delete(client, login):
+    _seed_server(client, login)
+    client.post("/entities/1/records", data={"name": "web01"}, follow_redirects=False)
+    html = client.get("/entities/1/records").text
+    assert 'class="action-btn action-btn-clone"' in html
+    assert "fa-clone" in html
+    assert html.index("/records/1/edit") < html.index("/records/1/clone")
+    assert html.index("/records/1/clone") < html.index('action="/records/1/delete"')
+
+
 def test_update_record_success(client, login):
     _seed_server(client, login)
     client.post("/entities/1/records", data={"name": "web01", "cores": "8"}, follow_redirects=False)
