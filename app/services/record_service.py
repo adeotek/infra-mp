@@ -94,6 +94,12 @@ def update_record(
     raw: dict[str, Any],
     user_id: int | None = None,
 ) -> Record:
+    """Apply a submitted record form (``raw`` holds every active attribute).
+
+    An unchecked checkbox is absent from the form, so absence does not mean
+    "keep the current value" here — callers doing partial updates (the MCP
+    tool, CSV import) merge the current values into ``raw`` first.
+    """
     data, errors = validate_record_data(
         db, active_attributes(attributes), raw, exclude_record_id=record.id
     )

@@ -454,7 +454,13 @@ def build_mcp_server(session_factory: Any, settings: Settings) -> MCPServer:
                 raise ToolError("Record does not belong to the given entity")
             entity = _entity_or_raise(db, entity_id)
             try:
-                record_service.update_record(db, record, entity.attributes, data, user_id=user.id)
+                # The service validates a full attribute set (web forms always
+                # submit one). This tool is partial, so merge the record's
+                # current values under the submitted ones: omitted attributes
+                # keep their values, while explicit nulls still clear them.
+                merged = {a.slug: record.data.get(a.slug) for a in entity.attributes}
+                merged.update(data)
+                record_service.update_record(db, record, entity.attributes, merged, user_id=user.id)
             except RecordError as exc:
                 raise ToolError(str(exc)) from exc
             return _record_dict(record)

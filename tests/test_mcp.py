@@ -187,6 +187,54 @@ def test_maintainer_can_create_record(client, login, db_session):
     assert created["created_by"] is not None
 
 
+def test_update_record_is_partial(client, login, db_session):
+    entity = create_entity(db_session, EntityCreate(name="Device"))
+    add_attribute(
+        db_session,
+        entity,
+        AttributeCreate(name="Name", data_type=DataType.TEXT, is_required=True),
+    )
+    add_attribute(
+        db_session,
+        entity,
+        AttributeCreate(name="Device", data_type=DataType.TEXT, is_required=True),
+    )
+    add_attribute(db_session, entity, AttributeCreate(name="State", data_type=DataType.TEXT))
+    _create_user_via_web(client, login, "maint3", "maintainer", "maint-pass-123")
+    _, plaintext = _mint(db_session, "maint3")
+    session = _session(client, plaintext)
+
+    created = _result(
+        _tool(
+            client,
+            "create_record",
+            {
+                "entity_id": entity.id,
+                "data": {"name": "nas", "device": "NAS-01", "state": "online"},
+            },
+            plaintext,
+            session,
+        )
+    )
+    r = _tool(
+        client,
+        "update_record",
+        {
+            "entity_id": entity.id,
+            "record_id": created["id"],
+            "data": {"state": "maintenance"},
+        },
+        plaintext,
+        session,
+    )
+    updated = _result(r)
+    assert updated["data"] == {
+        "name": "nas",
+        "device": "NAS-01",
+        "state": "maintenance",
+    }
+
+
 def test_maintainer_cannot_manage_schema(client, login, db_session):
     _create_user_via_web(client, login, "maint2", "maintainer", "maint-pass-123")
     _, plaintext = _mint(db_session, "maint2")
