@@ -471,9 +471,7 @@ def build_mcp_server(session_factory: Any, settings: Settings) -> MCPServer:
                 if slug not in editable and data[slug] != record.data.get(slug)
             )
             if frozen:
-                raise ToolError(
-                    "Inactive attribute(s) cannot be changed: " + ", ".join(frozen)
-                )
+                raise ToolError("Inactive attribute(s) cannot be changed: " + ", ".join(frozen))
             try:
                 # The service validates a full attribute set (web forms always
                 # submit one). This tool is partial, so merge the record's
