@@ -235,6 +235,49 @@ def test_update_record_is_partial(client, login, db_session):
     }
 
 
+def test_update_record_rejects_unknown_and_inactive_slugs(client, login, db_session):
+    """The partial contract must not 200 while silently dropping a slug."""
+    entity = _seed_entity(db_session)
+    add_attribute(
+        db_session,
+        entity,
+        AttributeCreate(name="Legacy", data_type=DataType.TEXT, is_active=False),
+    )
+    _, plaintext = _mint(db_session)
+    session = _session(client, plaintext)
+
+    created = _result(
+        _tool(
+            client,
+            "create_record",
+            {"entity_id": entity.id, "data": {"hostname": "web01"}},
+            plaintext,
+            session,
+        )
+    )
+    for bad in ({"legacy": "x"}, {"nope": "x"}):
+        r = _tool(
+            client,
+            "update_record",
+            {"entity_id": entity.id, "record_id": created["id"], "data": bad},
+            plaintext,
+            session,
+        )
+        assert r.json()["result"].get("isError") is True, r.text
+        assert "Unknown or inactive attribute(s)" in r.text
+
+    kept = _result(
+        _tool(
+            client,
+            "get_record",
+            {"entity_id": entity.id, "record_id": created["id"]},
+            plaintext,
+            session,
+        )
+    )
+    assert kept["data"] == {"hostname": "web01"}
+
+
 def test_deleted_records_are_not_reachable(client, login, db_session):
     """MCP mirrors the web UI: a soft-deleted record is gone for every tool."""
     entity = _seed_entity(db_session)

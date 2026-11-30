@@ -456,11 +456,20 @@ def build_mcp_server(session_factory: Any, settings: Settings) -> MCPServer:
             if record.entity_id != entity_id:
                 raise ToolError("Record does not belong to the given entity")
             entity = _entity_or_raise(db, entity_id)
+            # Fail loudly on slugs the service would silently drop: inactive
+            # attributes are preserved from the record, and unknown slugs have
+            # no schema to validate against.
+            editable = {a.slug for a in entity.attributes if a.is_active}
+            unknown = sorted(set(data) - editable)
+            if unknown:
+                raise ToolError("Unknown or inactive attribute(s): " + ", ".join(unknown))
             try:
                 # The service validates a full attribute set (web forms always
                 # submit one). This tool is partial, so merge the record's
                 # current values under the submitted ones: omitted attributes
-                # keep their values, while explicit nulls still clear them.
+                # keep their values. Nulls follow the form rules — booleans
+                # become False and defaulted attributes fall back to their
+                # default — rather than being stored as an explicit null.
                 merged = {a.slug: record.data.get(a.slug) for a in entity.attributes}
                 merged.update(data)
                 record_service.update_record(db, record, entity.attributes, merged, user_id=user.id)
